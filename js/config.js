@@ -3,6 +3,7 @@ const SHEET_URL_KEY = "ravi_mobile_hub_sheet_url";
 const AUTO_SYNC_KEY = "ravi_mobile_hub_auto_sync";
 const SHOP_KEY = "ravi_mobile_hub_shop_info";
 const SESSION_PW_KEY = "pawan_session_pw";
+const INVENTORY_KEY = "pawan_inventory_v1";
 
 // PASTE YOUR ACTUAL DEPLOYED APPS SCRIPT /exec URL BELOW (NO PASSWORD IS STORED HERE):
 const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxL-4XuQcSzb16lfwZ2OcNuk7Wy-UrUeADe4LpUo0qpgzKDPE0NzoDNBhRnIR9UVmOK/exec";

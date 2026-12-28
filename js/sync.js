@@ -51,7 +51,7 @@ async function pushToSheet(silent = false) {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "syncAll", key, sales })
+      body: JSON.stringify({ action: "syncAll", key, sales, inventory })
     });
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -74,7 +74,7 @@ async function pushToSheet(silent = false) {
 
     setSyncDot("ok", "Synced ✓");
     if (!silent && msgEl) {
-      msgEl.textContent = `Confirmed: ${data.count ?? sales.length} record(s) saved to Google Sheet.`;
+      msgEl.textContent = `Confirmed: ${data.count ?? sales.length} sale(s) & ${data.inventoryCount ?? inventory.length} stock item(s) saved.`;
     }
   } catch (err) {
     setSyncDot("err", "Sync Error");
@@ -130,8 +130,21 @@ async function pullFromSheet() {
       paidAmount: Number(s.paidAmount) || 0
     }));
     persist();
+
+    if (Array.isArray(data.inventory)) {
+      inventory = data.inventory.map(i => ({
+        ...i,
+        id: Number(i.id) || Date.now(),
+        qty: Number(i.qty) || 0,
+        costPrice: Number(i.costPrice) || 0,
+        salePrice: Number(i.salePrice) || 0
+      }));
+      localStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
+      if (typeof renderInventory === "function") renderInventory();
+    }
+
     setSyncDot("ok", "Synced ✓");
-    if (msgEl) msgEl.textContent = `Confirmed: pulled ${sales.length} record(s) from Google Sheet.`;
+    if (msgEl) msgEl.textContent = `Confirmed: pulled ${sales.length} sale(s) & ${inventory.length} stock item(s).`;
   } catch (err) {
     setSyncDot("err", "Sync Error");
     if (msgEl) msgEl.textContent = `Pull failed: ${err.message}`;

@@ -48,6 +48,19 @@ async function unlockApp(e) {
       paidAmount: Number(s.paidAmount) || 0
     }));
     persist();
+
+    if (Array.isArray(data.inventory)) {
+      inventory = data.inventory.map(i => ({
+        ...i,
+        id: Number(i.id) || Date.now(),
+        qty: Number(i.qty) || 0,
+        costPrice: Number(i.costPrice) || 0,
+        salePrice: Number(i.salePrice) || 0
+      }));
+      localStorage.setItem(INVENTORY_KEY, JSON.stringify(inventory));
+      if (typeof renderInventory === "function") renderInventory();
+    }
+
     setSyncDot("ok", "Synced ✓");
     document.getElementById("lockScreen").style.display = "none";
     document.getElementById("pinInput").value = "";

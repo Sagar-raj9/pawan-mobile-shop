@@ -72,6 +72,88 @@
   </header>
 
   <main class="container">
+    
+        <!-- VIEW SWITCHER -->
+    <div style="margin-bottom:16px;">
+      <div class="seg-tabs">
+        <button id="viewBtnSales" class="seg-tab active" onclick="switchMainView('sales')">📊 Sales &amp; Ledger</button>
+        <button id="viewBtnInventory" class="seg-tab" onclick="switchMainView('inventory')">📦 Inventory Stock</button>
+      </div>
+    </div>
+
+    <div id="salesSection">
+      <!-- Keep your existing KPI grid & table card inside here -->
+    </div>
+
+    <!-- INVENTORY SECTION -->
+    <div id="inventorySection" style="display:none;">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div><div class="kpi-label">Total Products</div><div class="kpi-value" id="invKpiItems">0</div></div>
+            <div class="kpi-icon indigo">📋</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div><div class="kpi-label">Total Units in Stock</div><div class="kpi-value" id="invKpiQty">0</div></div>
+            <div class="kpi-icon blue">📦</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div><div class="kpi-label">Stock Value (Cost)</div><div class="kpi-value green" id="invKpiValue">₹0</div></div>
+            <div class="kpi-icon green">₹</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div><div class="kpi-label">Low / Out of Stock</div><div class="kpi-value red" id="invKpiLow">0</div></div>
+            <div class="kpi-icon red">!</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="main-card">
+        <div class="controls-wrap">
+          <div class="controls-top">
+            <div class="filters-right">
+              <select id="invCatFilter" class="select-pill" onchange="renderInventory()">
+                <option value="all">All Categories</option>
+                <option value="Mobile">Mobile</option>
+                <option value="Laptop">Laptop</option>
+                <option value="iPad / Tablet">iPad / Tablet</option>
+                <option value="Fridge">Fridge</option>
+                <option value="Washing Machine">Washing Machine</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="openInventoryModal()">+ Add Stock</button>
+          </div>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="invSearchInput" placeholder="Search by brand, model, specs, IMEI/Serial, or supplier..." oninput="renderInventory()" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category &amp; Brand</th>
+                <th>Model, Specs &amp; SN/IMEI</th>
+                <th class="right">Qty</th>
+                <th class="right">Price</th>
+                <th>Status</th>
+                <th>Supplier</th>
+                <th class="right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
     <!-- KPI CARDS -->
     <section class="kpi-grid">
       <div class="kpi-card">
@@ -320,12 +402,62 @@
     </div>
   </div>
 
+    <!-- ADD / EDIT INVENTORY MODAL -->
+  <div class="modal-backdrop" id="inventoryModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <h3 id="invModalTitle">Add Inventory Stock</h3>
+        <button class="icon-btn" onclick="closeModal('inventoryModal')">✕</button>
+      </div>
+      <form id="inventoryForm" onsubmit="saveInventoryItem(event)">
+        <input type="hidden" id="invEditId" />
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>Category</label>
+              <select id="invCategory" required>
+                <option value="Mobile">Mobile</option>
+                <option value="Laptop">Laptop</option>
+                <option value="iPad / Tablet">iPad / Tablet</option>
+                <option value="Fridge">Fridge</option>
+                <option value="Washing Machine">Washing Machine</option>
+              </select>
+            </div>
+            <div class="field"><label>Brand</label><input id="invBrand" placeholder="e.g. Apple, Samsung, LG, HP" required /></div>
+            <div class="field"><label>Model Name</label><input id="invModel" placeholder="e.g. iPhone 15 / 190L Direct Cool" required /></div>
+            <div class="field">
+              <label>Condition</label>
+              <select id="invCondition"><option value="New">New</option><option value="Used">Used</option></select>
+            </div>
+            <div class="field full"><label>Specs / Capacity</label><input id="invSpecs" placeholder="e.g. 8GB/256GB, 16GB/512GB SSD, 7kg Front Load, 260L Double Door" /></div>
+            <div class="field">
+              <label>Serial No. / IMEI (Optional)</label>
+              <div class="input-with-btn">
+                <input id="invSerial" placeholder="Scan or type SN / IMEI" />
+                <button type="button" class="btn-cam" title="Scan Barcode" onclick="openScanner('invSerial')">📷</button>
+              </div>
+            </div>
+            <div class="field"><label>Quantity</label><input type="number" min="0" id="invQty" required /></div>
+            <div class="field"><label>Cost Price (₹)</label><input type="number" step="1" id="invCost" required /></div>
+            <div class="field"><label>Selling Price (₹)</label><input type="number" step="1" id="invSale" required /></div>
+            <div class="field full"><label>Supplier / Dealer (Optional)</label><input id="invSupplier" placeholder="e.g. Distributor name" /></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" onclick="closeModal('inventoryModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Split JavaScript Files (Keep in this exact order) -->
   <script src="js/config.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/scanner.js"></script>
   <script src="js/invoice.js"></script>
+  <script src="js/inventory.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
