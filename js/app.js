@@ -73,7 +73,7 @@ function render() {
       <tr>
         <td>
           <div class="cell-main">${s.invoice}</div>
-          <div class="cell-sub">${s.date}</div>
+          <div class="cell-sub">${formatDateOnly(s.date)}</div>
         </td>
         <td>
           <div class="cell-main">${s.model}<span class="tag ${s.condition === 'New' ? 'tag-new' : 'tag-used'}">${s.condition}</span></div>
@@ -214,7 +214,7 @@ function openSaleModal(id = null) {
     const s = sales.find(x => x.id === id);
     if (!s) return;
     document.getElementById("saleModalTitle").textContent = "Edit Sale " + s.invoice;
-    fInvoice.value = s.invoice; fDate.value = s.date; fBuyerType.value = s.buyerType;
+    fInvoice.value = s.invoice; fDate.value = formatDateOnly(s.date); fBuyerType.value = s.buyerType;
     fBuyerName.value = s.buyerName; fShopName.value = s.shopName || ""; fPhone.value = s.phone || "";
     fPaid.value = s.paidAmount; fMode.value = s.paymentMode; fNotes.value = s.notes || "";
     addPhoneRow(s);

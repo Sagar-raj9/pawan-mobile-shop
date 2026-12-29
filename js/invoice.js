@@ -1,18 +1,19 @@
 function getShopInfo() {
-  return JSON.parse(localStorage.getItem(SHOP_KEY) || "null") || {
-    name: "Pawan Communication & Mobile Shop",
-    gst: "",
-    addr: "",
-    phone: "",
-    gstRate: 18,
-    terms: "Goods once sold will not be taken back. Warranty as per manufacturer policy."
+  const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || "null") || {};
+  return {
+    name: saved.name || "Pawan Communication & Mobile Shop",
+    gst: saved.gst || "10HBSPK6366R1ZP",
+    addr: saved.addr || "",
+    phone: saved.phone || "",
+    gstRate: saved.gstRate ?? 18,
+    terms: saved.terms || "Goods once sold will not be taken back. Warranty as per manufacturer policy."
   };
 }
 
 function openShopSettings() {
   const info = getShopInfo();
   document.getElementById("sName").value = info.name || "";
-  document.getElementById("sGst").value = info.gst || "";
+  document.getElementById("sGst").value = info.gst || "10HBSPK6366R1ZP";
   document.getElementById("sAddr").value = info.addr || "";
   document.getElementById("sPhone").value = info.phone || "";
   document.getElementById("sGstRate").value = String(info.gstRate ?? 18);
@@ -40,6 +41,7 @@ function printReceipt(id) {
 
   const items = sales.filter(x => x.invoice === s.invoice && x.buyerName === s.buyerName);
   const shop = getShopInfo();
+  const displayDate = typeof formatDateOnly === "function" ? formatDateOnly(s.date) : String(s.date || "").slice(0, 10);
 
   const totalAmount = items.reduce((sum, item) => sum + Number(item.salePrice), 0);
   const totalPaid = items.reduce((sum, item) => sum + Number(item.paidAmount), 0);
@@ -109,7 +111,7 @@ function printReceipt(id) {
           <div class="inv-title">
             <h2>${shop.gst ? 'TAX INVOICE' : 'INVOICE'}</h2>
             <div><strong>Invoice No:</strong> ${s.invoice}</div>
-            <div><strong>Date:</strong> ${s.date}</div>
+            <div><strong>Date:</strong> ${displayDate}</div>
             <div><strong>Payment:</strong> ${s.paymentMode}</div>
           </div>
         </div>
