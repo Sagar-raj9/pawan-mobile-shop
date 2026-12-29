@@ -9,7 +9,7 @@ function persist() {
 
 function setTab(tab) {
   currentTab = tab;
-  document.querySelectorAll(".seg-tab").forEach(btn => {
+  document.querySelectorAll(".seg-tab[data-tab]").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.tab === tab);
   });
   render();
@@ -220,8 +220,12 @@ function openSaleModal(id = null) {
     addPhoneRow(s);
   } else {
     document.getElementById("saleModalTitle").textContent = "Add New Sale";
-    fInvoice.value = "INV-" + (1000 + sales.length + 1);
-    fDate.value = new Date().toISOString().split("T")[0];
+    const maxInv = sales.reduce((max, s) => {
+      const num = parseInt(String(s.invoice || "").replace(/\D/g, ""), 10);
+      return !isNaN(num) && num > max ? num : max;
+    }, 1000);
+    fInvoice.value = "INV-" + (maxInv + 1);
+    fDate.value = formatDateOnly(new Date().toISOString());
     addPhoneRow();
   }
   toggleShopField();
@@ -332,8 +336,9 @@ function exportCSV() {
 }
 
 function downloadBackupJSON() {
+  const payload = { sales, inventory };
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(sales, null, 2)], { type: "application/json" }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
   a.download = "pawan-communication-backup.json";
   a.click();
 }
@@ -345,8 +350,22 @@ function restoreBackupJSON(e) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (Array.isArray(parsed)) { sales = parsed; persist(); alert("Backup restored!"); }
-    } catch { alert("Invalid backup JSON file."); }
+      if (Array.isArray(parsed)) {
+        sales = parsed;
+        persist();
+        alert("Sales backup restored!");
+      } else if (parsed && Array.isArray(parsed.sales)) {
+        sales = parsed.sales;
+        persist();
+        if (Array.isArray(parsed.inventory)) {
+          inventory = parsed.inventory;
+          persistInventory();
+        }
+        alert("Sales & Inventory backup restored!");
+      }
+    } catch {
+      alert("Invalid backup JSON file.");
+    }
   };
   reader.readAsText(file);
 }

@@ -10,16 +10,18 @@ function getShopInfo() {
   };
 }
 
-function openShopSettings() {
-  const info = getShopInfo();
-  document.getElementById("sName").value = info.name || "";
-  document.getElementById("sGst").value = info.gst || "10HBSPK6366R1ZP";
-  document.getElementById("sAddr").value = info.addr || "";
-  document.getElementById("sPhone").value = info.phone || "";
-  document.getElementById("sGstRate").value = String(info.gstRate ?? 18);
-  document.getElementById("sTerms").value = info.terms || "";
-  openModal("shopModal");
+function getShopInfo() {
+  const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || "null") || {};
+  return {
+    name: saved.name || "Pawan Communication & Mobile Shop",
+    gst: saved.gst || "10HBSPK6366R1ZP",
+    addr: saved.addr || "Ghangati Chakia Bihar, 845412",
+    phone: saved.phone || "+91 6299045965",
+    gstRate: saved.gstRate ?? 18,
+    terms: saved.terms || "Goods once sold will not be taken back. Warranty as per manufacturer policy."
+  };
 }
+
 
 function saveShopSettings() {
   const info = {

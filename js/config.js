@@ -32,7 +32,6 @@ function isAutoSyncOn() {
 function formatDateOnly(val) {
   if (!val) return "";
   const str = String(val);
-  // If it's an ISO timestamp (e.g. 2026-12-28T18:30:00.000Z), convert to local IST date
   if (str.includes("T")) {
     const d = new Date(str);
     if (!isNaN(d)) {
@@ -44,4 +43,5 @@ function formatDateOnly(val) {
   }
   return str.slice(0, 10);
 }
+
 
