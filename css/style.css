@@ -90,6 +90,11 @@ body { background: var(--bg); color: var(--text); min-height: 100vh; }
   padding: 6px 12px; font-size: 0.78rem; border-radius: 8px;
 }
 .btn-mark-paid:hover { background: #d1fae5; }
+.btn-whatsapp {
+  background: #dcfce7; border-color: #86efac; color: #15803d;
+  padding: 6px 12px; font-size: 0.78rem; border-radius: 8px;
+}
+.btn-whatsapp:hover { background: #bbf7d0; }
 .btn-add-phone {
   width: 100%; justify-content: center;
   background: var(--purple-soft); border: 1px dashed #c4b5fd; color: var(--purple);

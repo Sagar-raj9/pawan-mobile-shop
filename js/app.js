@@ -100,6 +100,7 @@ function render() {
         <td class="right">
           <div class="row-actions">
             ${due > 0 ? `<button class="btn btn-mark-paid" onclick="markPaid(${s.id})">Mark Paid</button>` : ''}
+            ${due > 0 ? `<button class="btn btn-whatsapp" title="${s.phone ? 'Send payment reminder on WhatsApp' : 'Add buyer phone number'}" onclick="sendDueWhatsApp(${s.id})">WhatsApp</button>` : ''}
             <button class="icon-btn" title="Print Receipt" onclick="printReceipt(${s.id})">🖨</button>
             <button class="icon-btn" title="Edit" onclick="openSaleModal(${s.id})">✎</button>
             <button class="icon-btn del" title="Delete" onclick="deleteSale(${s.id})">🗑</button>
@@ -304,6 +305,40 @@ function markPaid(id) {
   s.paidAmount = s.salePrice;
   persist();
   if (getSheetUrl() && isAutoSyncOn()) pushToSheet(true);
+}
+
+function sendDueWhatsApp(id) {
+  const s = sales.find(x => x.id === id);
+  if (!s) return;
+
+  const due = Math.max(0, Number(s.salePrice) - Number(s.paidAmount));
+  if (due <= 0) return;
+
+  let phone = String(s.phone || "").replace(/\D/g, "");
+  if (!phone) {
+    alert("Please add the buyer's phone number before sending a WhatsApp reminder.");
+    openSaleModal(id);
+    return;
+  }
+  if (phone.startsWith("0") && phone.length === 11) phone = phone.slice(1);
+  if (phone.length === 10) phone = "91" + phone;
+
+  const shop = getShopInfo();
+
+  const message = [
+    `Namaste ${s.buyerName || "Sir/Madam"},`,
+    "",
+    `A payment of ${fmtINR(due)} is pending for invoice ${s.invoice}.`,
+    `Phone/Model: ${s.model || "-"}`,
+    `Sale Amount: ${fmtINR(s.salePrice)} | Paid: ${fmtINR(s.paidAmount)}`,
+    "",
+    `Please clear the remaining amount at your convenience.`,
+    "",
+    shop.name,
+    shop.phone ? `Contact: ${shop.phone}` : ""
+  ].filter(Boolean).join("\n");
+
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
 }
 
 function deleteSale(id) {
