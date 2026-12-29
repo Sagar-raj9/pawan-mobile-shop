@@ -22,6 +22,17 @@ function getShopInfo() {
   };
 }
 
+function openShopSettings() {
+  const shop = getShopInfo();
+  document.getElementById("sName").value = shop.name;
+  document.getElementById("sGst").value = shop.gst;
+  document.getElementById("sAddr").value = shop.addr;
+  document.getElementById("sPhone").value = shop.phone;
+  document.getElementById("sGstRate").value = String(shop.gstRate);
+  document.getElementById("sTerms").value = shop.terms;
+  openModal("shopModal");
+}
+
 
 function saveShopSettings() {
   const info = {
