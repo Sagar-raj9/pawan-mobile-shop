@@ -232,6 +232,55 @@ function openSaleModal(id = null) {
   toggleShopField();
   openModal("saleModal");
 }
+function deductFromInventoryBySale(record) {
+  if (!Array.isArray(inventory) || inventory.length === 0) return false;
+
+  const imei1 = String(record.imei1 || "").trim().toLowerCase();
+  const imei2 = String(record.imei2 || "").trim().toLowerCase();
+  const model = String(record.model || "").trim().toLowerCase();
+
+  // 1. Exact match by IMEI 1 or IMEI 2 against inventory serial/IMEI
+  let item = inventory.find(i => {
+    const ser = String(i.serial || "").trim().toLowerCase();
+    return ser && (ser === imei1 || (imei2 && ser === imei2));
+  });
+
+  // 2. Fallback: match by model name (only items with qty > 0)
+  if (!item && model) {
+    item = inventory.find(i =>
+      Number(i.qty) > 0 && String(i.model || "").trim().toLowerCase() === model
+    );
+  }
+
+  if (item && Number(item.qty) > 0) {
+    item.qty = Math.max(0, Number(item.qty) - 1);
+    return true;
+  }
+  return false;
+}
+
+function restoreInventoryBySale(record) {
+  if (!Array.isArray(inventory) || inventory.length === 0) return false;
+
+  const imei1 = String(record.imei1 || "").trim().toLowerCase();
+  const imei2 = String(record.imei2 || "").trim().toLowerCase();
+  const model = String(record.model || "").trim().toLowerCase();
+
+  let item = inventory.find(i => {
+    const ser = String(i.serial || "").trim().toLowerCase();
+    return ser && (ser === imei1 || (imei2 && ser === imei2));
+  });
+
+  if (!item && model) {
+    item = inventory.find(i => String(i.model || "").trim().toLowerCase() === model);
+  }
+
+  if (item) {
+    item.qty = (Number(item.qty) || 0) + 1;
+    return true;
+  }
+  return false;
+}
 
 function saveSale(e) {
   e.preventDefault();
@@ -264,13 +313,28 @@ function saveSale(e) {
     const idx = sales.findIndex(x => x.id === Number(editId));
     if (idx > -1) sales[idx] = record;
   } else {
+    // Check for duplicate IMEI 1 before saving
+    for (const c of cards) {
+      const enteredImei = c.querySelector(".p-imei1").value.trim();
+      const dup = sales.find(x => String(x.imei1 || "").trim() === enteredImei);
+      if (dup) {
+        const proceed = confirm(
+          `IMEI ${enteredImei} is already sold to ${dup.buyerName} (${dup.invoice}). Save anyway?`
+        );
+        if (!proceed) return;
+      }
+    }
+
     let remainingPaid = totalPaidInput;
     const baseId = Date.now();
+    let deductedCount = 0;
+
     const newRecords = cards.map((c, i) => {
       const salePrice = Number(c.querySelector(".p-sale").value) || 0;
       const paidForThis = Math.min(salePrice, Math.max(0, remainingPaid));
       remainingPaid -= paidForThis;
-      return {
+
+      const record = {
         id: baseId + i,
         invoice: fInvoice.value.trim(),
         date: fDate.value,
@@ -290,14 +354,25 @@ function saveSale(e) {
         paymentMode: fMode.value,
         notes: fNotes.value.trim()
       };
+
+      if (deductFromInventoryBySale(record)) {
+        deductedCount++;
+      }
+      return record;
     });
+
     sales.unshift(...newRecords);
+
+    if (deductedCount > 0 && typeof persistInventory === "function") {
+      persistInventory();
+    }
   }
 
   closeModal("saleModal");
   persist();
   if (getSheetUrl() && isAutoSyncOn()) pushToSheet(true);
 }
+
 
 function markPaid(id) {
   const s = sales.find(x => x.id === id);
@@ -342,11 +417,18 @@ function sendDueWhatsApp(id) {
 }
 
 function deleteSale(id) {
-  if (!confirm("Delete this sale record?")) return;
+  const s = sales.find(x => x.id === id);
+  if (!s) return;
+  if (!confirm("Delete this sale record? (Matching stock item will be restored +1)")) return;
+
+  if (restoreInventoryBySale(s) && typeof persistInventory === "function") {
+    persistInventory();
+  }
   sales = sales.filter(x => x.id !== id);
   persist();
   if (getSheetUrl() && isAutoSyncOn()) pushToSheet(true);
 }
+
 
 // BACKUP MENU & EXPORTS
 function toggleBackupMenu(e) {
