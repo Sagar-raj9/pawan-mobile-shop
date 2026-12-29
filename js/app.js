@@ -151,14 +151,14 @@ function addPhoneRow(data = {}) {
       <div class="field">
         <label>IMEI 1</label>
         <div class="input-with-btn">
-          <input id="${imei1Id}" class="p-imei1" required placeholder="15-digit IMEI" value="${data.imei1 || ''}" />
+          <input id="${imei1Id}" class="p-imei1" required placeholder="15-digit IMEI" value="${data.imei1 || ''}" oninput="autoFillFromInventoryByImei(this)" />
           <button type="button" class="btn-cam" title="Scan IMEI 1 Barcode" onclick="openScanner('${imei1Id}')">📷</button>
         </div>
       </div>
       <div class="field">
         <label>IMEI 2 (Optional)</label>
         <div class="input-with-btn">
-          <input id="${imei2Id}" class="p-imei2" placeholder="Optional" value="${data.imei2 || ''}" />
+          <input id="${imei2Id}" class="p-imei2" placeholder="Optional" value="${data.imei2 || ''}" oninput="autoFillFromInventoryByImei(this)" />
           <button type="button" class="btn-cam" title="Scan IMEI 2 Barcode" onclick="openScanner('${imei2Id}')">📷</button>
         </div>
       </div>
@@ -232,55 +232,90 @@ function openSaleModal(id = null) {
   toggleShopField();
   openModal("saleModal");
 }
-function deductFromInventoryBySale(record) {
-  if (!Array.isArray(inventory) || inventory.length === 0) return false;
+function autoFillFromInventoryByImei(inputEl) {
+  const card = inputEl.closest(".phone-item-card");
+  if (!card || !Array.isArray(inventory) || inventory.length === 0) return;
 
-  const imei1 = String(record.imei1 || "").trim().toLowerCase();
-  const imei2 = String(record.imei2 || "").trim().toLowerCase();
-  const model = String(record.model || "").trim().toLowerCase();
+  const imei = String(inputEl.value || "").trim().toLowerCase();
+  if (!imei) return;
 
-  // 1. Exact match by IMEI 1 or IMEI 2 against inventory serial/IMEI
-  let item = inventory.find(i => {
-    const ser = String(i.serial || "").trim().toLowerCase();
-    return ser && (ser === imei1 || (imei2 && ser === imei2));
-  });
+  const item = inventory.find(i =>
+    String(i.serial || "").trim().toLowerCase() === imei
+  );
+  if (!item) return;
 
-  // 2. Fallback: match by model name (only items with qty > 0)
-  if (!item && model) {
-    item = inventory.find(i =>
-      Number(i.qty) > 0 && String(i.model || "").trim().toLowerCase() === model
-    );
+  const modelEl = card.querySelector(".p-model");
+  const condEl = card.querySelector(".p-condition");
+  const storageEl = card.querySelector(".p-storage");
+  const costEl = card.querySelector(".p-cost");
+  const saleEl = card.querySelector(".p-sale");
+
+  if (modelEl && !modelEl.value.trim()) {
+    modelEl.value = `${item.brand ? item.brand + " " : ""}${item.model || ""}`.trim();
   }
+  if (condEl && item.condition) condEl.value = item.condition;
+  if (storageEl && !storageEl.value.trim() && item.specs) storageEl.value = item.specs;
+  if (costEl && !costEl.value) costEl.value = item.costPrice ?? "";
+  if (saleEl && !saleEl.value) saleEl.value = item.salePrice ?? "";
 
+  if (typeof updateBulkSummary === "function") updateBulkSummary();
+}
+
+function findMatchingInventoryItem(record, requireStock = false) {
+  if (!Array.isArray(inventory) || inventory.length === 0) return null;
+
+  const clean = (v) => String(v || "").toLowerCase().replace(/[\s\-_/]/g, "");
+  const imei1 = clean(record.imei1);
+  const imei2 = clean(record.imei2);
+  const saleModel = String(record.model || "").trim().toLowerCase();
+
+  // 1. Match by IMEI 1 or IMEI 2 against inventory serial/IMEI
+  let item = inventory.find(i => {
+    if (requireStock && Number(i.qty) <= 0) return false;
+    const ser = clean(i.serial);
+    if (!ser) return false;
+    return (
+      ser === imei1 ||
+      (imei2 && ser === imei2) ||
+      (imei1 && ser.includes(imei1)) ||
+      (imei2 && ser.includes(imei2))
+    );
+  });
+  if (item) return item;
+
+  // 2. Match by "Brand Model" OR "Model" only
+  if (saleModel) {
+    item = inventory.find(i => {
+      if (requireStock && Number(i.qty) <= 0) return false;
+      const invModel = String(i.model || "").trim().toLowerCase();
+      const invFull = `${String(i.brand || "").trim()} ${invModel}`.trim().toLowerCase();
+      return (
+        invFull === saleModel ||
+        invModel === saleModel ||
+        (invModel && saleModel.includes(invModel))
+      );
+    });
+  }
+  return item || null;
+}
+
+function deductFromInventoryBySale(record) {
+  const item = findMatchingInventoryItem(record, true);
   if (item && Number(item.qty) > 0) {
     item.qty = Math.max(0, Number(item.qty) - 1);
     return true;
   }
   return false;
 }
-
 function restoreInventoryBySale(record) {
-  if (!Array.isArray(inventory) || inventory.length === 0) return false;
-
-  const imei1 = String(record.imei1 || "").trim().toLowerCase();
-  const imei2 = String(record.imei2 || "").trim().toLowerCase();
-  const model = String(record.model || "").trim().toLowerCase();
-
-  let item = inventory.find(i => {
-    const ser = String(i.serial || "").trim().toLowerCase();
-    return ser && (ser === imei1 || (imei2 && ser === imei2));
-  });
-
-  if (!item && model) {
-    item = inventory.find(i => String(i.model || "").trim().toLowerCase() === model);
-  }
-
+  const item = findMatchingInventoryItem(record, false);
   if (item) {
     item.qty = (Number(item.qty) || 0) + 1;
     return true;
   }
   return false;
 }
+
 
 function saveSale(e) {
   e.preventDefault();

@@ -17,8 +17,14 @@ async function openScanner(targetInputId) {
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 260, height: 120 } },
       (decodedText) => {
+        const scanned = decodedText.trim();
         const el = document.getElementById(activeImeiTarget);
-        if (el) el.value = decodedText.trim();
+        if (el) {
+          el.value = scanned;
+          if (typeof autoFillFromInventoryByImei === "function") {
+            autoFillFromInventoryByImei(el);
+          }
+        }
         closeScanner();
       },
       () => {}
